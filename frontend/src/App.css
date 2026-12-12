@@ -1,0 +1,141 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --brand-green: #114228;
+  --brand-green-dark: #0a2b1a;
+  --brand-gold: #c59b5f;
+  --brand-cream: #fbf8f3;
+  --brand-sand: #f2e8da;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  color: #1c2420;
+  background-color: #ffffff;
+  overflow-x: hidden;
+}
+
+.bg-brand-green { background-color: var(--brand-green) !important; }
+.bg-brand-cream { background-color: var(--brand-cream) !important; }
+.bg-brand-sand  { background-color: var(--brand-sand) !important; }
+.text-brand-green { color: var(--brand-green) !important; }
+.text-brand-gold  { color: var(--brand-gold) !important; }
+
+.btn-brand {
+  background-color: var(--brand-green);
+  color: #ffffff;
+  border-radius: 50px;
+  padding: 0.65rem 1.6rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  border: 1px solid var(--brand-green);
+  transition: all 0.2s ease;
+}
+.btn-brand:hover {
+  background-color: var(--brand-green-dark);
+  border-color: var(--brand-green-dark);
+  color: #ffffff;
+}
+
+/* Hero Floating Badges */
+.hero-seal {
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  background: var(--brand-green);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 4px solid #fff;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+.hero-rating-pill {
+  background: #ffffff;
+  border-radius: 50px;
+  padding: 0.45rem 1rem;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+}
+
+/* Category Circles */
+.category-circle-wrap {
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  padding: 6px;
+  background: var(--brand-cream);
+  margin: 0 auto;
+  transition: transform 0.25s ease;
+}
+.category-circle-wrap:hover {
+  transform: translateY(-5px);
+}
+.category-circle-wrap img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* Product Cards */
+.product-card {
+  border: 1px solid #ece9e2;
+  border-radius: 16px;
+  background: #ffffff;
+  transition: all 0.22s ease;
+}
+.product-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px rgba(17, 66, 40, 0.08);
+}
+.product-img-box {
+  background-color: var(--brand-cream);
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+}
+.wishlist-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* Testimonial Avatars */
+.client-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  object-fit: cover;
+  opacity: 0.55;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.client-avatar.active {
+  width: 78px;
+  height: 78px;
+  opacity: 1;
+  border: 3px solid var(--brand-gold);
+  padding: 2px;
+  background: #fff;
+}
+
+/* FAQ Accordion */
+.accordion-button:not(.collapsed) {
+  background-color: var(--brand-cream);
+  color: var(--brand-green);
+  box-shadow: none;
+}
+.accordion-button:focus {
+  box-shadow: none;
+}
