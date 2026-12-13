@@ -68,6 +68,28 @@ export default function ManageProducts() {
     }
   };
 
+  const uploadToImgBB = async (file) => {
+    const apiKey = import.meta.env.VITE_IMGBB_API_KEY;
+    if (!apiKey) {
+      throw new Error('Missing VITE_IMGBB_API_KEY in Vercel environment variables.');
+    }
+
+    const imgForm = new FormData();
+    imgForm.append('image', file);
+
+    const res = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
+      method: 'POST',
+      body: imgForm,
+    });
+    const data = await res.json();
+
+    if (!res.ok || !data.success) {
+      throw new Error(data?.error?.message || 'Failed to upload image to ImgBB.');
+    }
+
+    return data.data.display_url;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setStatusMsg({ text: '', error: false });
@@ -83,6 +105,12 @@ export default function ManageProducts() {
 
     setSubmitting(true);
     try {
+      let finalImageUrl = imageUrl.trim();
+
+      if (imageMode === 'file' && imageFile) {
+        finalImageUrl = await uploadToImgBB(imageFile);
+      }
+
       const formData = new FormData();
       formData.append('name', name.trim());
       formData.append('category', categoryId);
@@ -94,12 +122,7 @@ export default function ManageProducts() {
       formData.append('is_bestseller', isBestseller);
       formData.append('is_new_arrival', isNewArrival);
       formData.append('is_deal_of_day', isDealOfDay);
-
-      if (imageMode === 'file' && imageFile) {
-        formData.append('image_file', imageFile);
-      } else {
-        formData.append('image_url', imageUrl.trim());
-      }
+      formData.append('image_url', finalImageUrl);
 
       const created = await createProduct(formData);
       setProducts((prev) => [created, ...prev]);
@@ -360,7 +383,7 @@ export default function ManageProducts() {
                   </div>
 
                   <button type="submit" disabled={submitting} className="btn btn-brand w-100 py-2">
-                    {submitting ? 'Saving Product...' : 'Publish Product to Store'}
+                    {submitting ? 'Uploading & Saving...' : 'Publish Product to Store'}
                   </button>
                 </form>
               </div>
