@@ -139,3 +139,8 @@ body {
 .accordion-button:focus {
   box-shadow: none;
 }
+:root,
+html,
+body {
+  scroll-behavior: auto !important;
+}

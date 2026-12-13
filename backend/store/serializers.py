@@ -13,23 +13,37 @@ class CategorySerializer(serializers.ModelSerializer):
 
 class ProductSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source='category.name', read_only=True)
+    resolved_image = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
         fields = [
             'id', 'category', 'category_name', 'name', 'price', 'old_price',
-            'discount_badge', 'rating', 'stock', 'image_url', 'is_bestseller',
-            'is_new_arrival', 'is_deal_of_day', 'short_description'
+            'discount_badge', 'rating', 'stock', 'image_url', 'image_file',
+            'resolved_image', 'is_bestseller', 'is_new_arrival',
+            'is_deal_of_day', 'short_description'
         ]
+
+    def get_resolved_image(self, obj):
+        if obj.image_file:
+            request = self.context.get('request')
+            url = obj.image_file.url
+            return request.build_absolute_uri(url) if request else f"http://127.0.0.1:8000{url}"
+        return obj.image_url
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if data.get('resolved_image'):
+            data['image_url'] = data['resolved_image']
+        return data
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
     product_name = serializers.CharField(source='product.name', read_only=True)
-    product_image = serializers.URLField(source='product.image_url', read_only=True)
 
     class Meta:
         model = OrderItem
-        fields = ['id', 'product', 'product_name', 'product_image', 'quantity', 'unit_price']
+        fields = ['id', 'product', 'product_name', 'quantity', 'unit_price']
 
 
 class OrderSerializer(serializers.ModelSerializer):

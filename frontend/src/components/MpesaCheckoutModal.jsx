@@ -6,7 +6,14 @@ import {
   formatKES,
 } from '../api';
 
-export default function MpesaCheckoutModal({ show, onClose, cart, totalAmount, onOrderSuccess }) {
+export default function MpesaCheckoutModal({
+  show,
+  onClose,
+  cart,
+  totalAmount,
+  currentUser,
+  onOrderSuccess,
+}) {
   const [customerName, setCustomerName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [deliveryLocation, setDeliveryLocation] = useState('');
@@ -17,13 +24,31 @@ export default function MpesaCheckoutModal({ show, onClose, cart, totalAmount, o
   const [stkMode, setStkMode] = useState('DARAJA');
   const [promptMessage, setPromptMessage] = useState('');
 
-  // Poll order status while waiting for M-Pesa PIN confirmation
+  // Auto-fill signed-in user's full name and M-Pesa phone number
+  useEffect(() => {
+    if (currentUser) {
+      setCustomerName((prev) => prev || currentUser.full_name || '');
+      setPhoneNumber((prev) => prev || currentUser.phone_number || '');
+    }
+  }, [currentUser, show]);
+
+  // Poll order status every 3 seconds while waiting for M-Pesa PIN confirmation
   useEffect(() => {
     if (!activeOrder || activeOrder.status === 'PAID' || activeOrder.status === 'FAILED') {
       return;
     }
 
+    let attempts = 0;
+    const maxAttempts = 30; // Stop polling after 90 seconds
+
     const interval = setInterval(async () => {
+      attempts += 1;
+      if (attempts > maxAttempts) {
+        clearInterval(interval);
+        setActiveOrder((prev) => (prev ? { ...prev, status: 'FAILED' } : null));
+        return;
+      }
+
       try {
         const updated = await checkOrderStatus(activeOrder.order_number);
         setActiveOrder(updated);
@@ -68,6 +93,7 @@ export default function MpesaCheckoutModal({ show, onClose, cart, totalAmount, o
   const handleSimulateConfirm = async () => {
     if (!activeOrder) return;
     setSubmitting(true);
+    setErrorMsg('');
     try {
       const res = await simulateMpesaConfirm(activeOrder.order_number);
       setActiveOrder(res.order);
@@ -102,15 +128,18 @@ export default function MpesaCheckoutModal({ show, onClose, cart, totalAmount, o
               type="button"
               className="btn-close btn-close-white"
               onClick={handleResetAndClose}
+              aria-label="Close"
             ></button>
           </div>
 
           <div className="modal-body p-4">
-            {/* Step 1: Customer & M-Pesa Form */}
+            {/* Step 1: Customer & M-Pesa Payment Form */}
             {!activeOrder && (
               <form onSubmit={handleSubmit}>
                 <div className="bg-brand-cream rounded-3 p-3 mb-3 d-flex justify-content-between align-items-center">
-                  <span className="small text-muted">Total Payable ({cart.length} items)</span>
+                  <span className="small text-muted">
+                    Total Payable ({cart.reduce((sum, i) => sum + i.qty, 0)} items)
+                  </span>
                   <span className="fw-bold fs-5 text-brand-green">{formatKES(totalAmount)}</span>
                 </div>
 
@@ -155,7 +184,11 @@ export default function MpesaCheckoutModal({ show, onClose, cart, totalAmount, o
                   />
                 </div>
 
-                <button type="submit" disabled={submitting} className="btn btn-brand w-100 py-2">
+                <button
+                  type="submit"
+                  disabled={submitting || cart.length === 0}
+                  className="btn btn-brand w-100 py-2"
+                >
                   {submitting ? (
                     <span>
                       <span className="spinner-border spinner-border-sm me-2"></span>
@@ -170,19 +203,23 @@ export default function MpesaCheckoutModal({ show, onClose, cart, totalAmount, o
               </form>
             )}
 
-            {/* Step 2: Waiting for M-Pesa PIN */}
+            {/* Step 2: Waiting for M-Pesa PIN Entry */}
             {activeOrder && activeOrder.status === 'PENDING_PAYMENT' && (
               <div className="text-center py-3">
                 <div className="spinner-grow text-success mb-3" role="status"></div>
                 <h5 className="fw-bold text-brand-green">Check Your Phone</h5>
                 <p className="small text-muted mb-2">{promptMessage}</p>
                 <div className="badge bg-brand-cream text-dark border px-3 py-2 mb-3">
-                  Order Ref: <strong>{activeOrder.order_number}</strong> • {formatKES(activeOrder.total_amount)}
+                  Order Ref: <strong>{activeOrder.order_number}</strong> •{' '}
+                  {formatKES(activeOrder.total_amount)}
                 </div>
 
-                {stkMode === 'SIMULATED' && (
+                {errorMsg && <div className="alert alert-danger py-2 small">{errorMsg}</div>}
+
+                {(stkMode === 'SIMULATED' || stkMode === 'SIMULATION') && (
                   <div className="alert alert-warning small text-start mt-2">
-                    <strong>Sandbox Local Mode:</strong> Since live Daraja keys/ngrok aren&apos;t active yet, click below to simulate entering your M-Pesa PIN:
+                    <strong>Sandbox Local Mode:</strong> Since live Daraja keys/ngrok aren&apos;t
+                    active yet, click below to simulate entering your M-Pesa PIN:
                     <button
                       type="button"
                       disabled={submitting}
@@ -193,6 +230,16 @@ export default function MpesaCheckoutModal({ show, onClose, cart, totalAmount, o
                     </button>
                   </div>
                 )}
+
+                <div className="mt-3">
+                  <button
+                    type="button"
+                    onClick={() => setActiveOrder(null)}
+                    className="btn btn-outline-secondary btn-sm rounded-pill px-4"
+                  >
+                    Cancel / Re-enter Number
+                  </button>
+                </div>
               </div>
             )}
 
@@ -207,7 +254,8 @@ export default function MpesaCheckoutModal({ show, onClose, cart, totalAmount, o
                 </div>
                 <h4 className="fw-bold text-brand-green">Payment Successful!</h4>
                 <p className="small text-muted mb-3">
-                  Thank you, <strong>{activeOrder.customer_name}</strong>! Your beauty order is confirmed and being packed for delivery to{' '}
+                  Thank you, <strong>{activeOrder.customer_name}</strong>! Your beauty order is
+                  confirmed and being packed for delivery to{' '}
                   <strong>{activeOrder.delivery_location}</strong>.
                 </p>
 
@@ -232,10 +280,10 @@ export default function MpesaCheckoutModal({ show, onClose, cart, totalAmount, o
               </div>
             )}
 
-            {/* Step 4: Payment Failed */}
+            {/* Step 4: Payment Failed / Cancelled */}
             {activeOrder && activeOrder.status === 'FAILED' && (
               <div className="text-center py-3">
-                <i className="bi bi-x-circle-fill text-danger display-4 mb-2"></i>
+                <i className="bi bi-x-circle-fill text-danger display-4 mb-2 d-block"></i>
                 <h5 className="fw-bold">Payment Cancelled or Failed</h5>
                 <p className="small text-muted">The M-Pesa transaction was not completed.</p>
                 <button

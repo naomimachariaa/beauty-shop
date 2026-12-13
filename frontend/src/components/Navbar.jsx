@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 
-export default function Navbar({ cartCount, wishlistCount }) {
+export default function Navbar({ cartCount, wishlistCount, currentUser, onLogout }) {
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
@@ -23,9 +23,21 @@ export default function Navbar({ cartCount, wishlistCount }) {
           </span>
           <span className="text-center">
             Sign up and <strong className="text-brand-gold">GET 25% OFF</strong> for your first order.{' '}
-            <Link to="/#newsletter" className="text-white text-decoration-underline ms-1">
-              Sign up now
-            </Link>
+            {currentUser ? (
+              <span className="ms-1 text-brand-gold fw-semibold">
+                Hi, {currentUser.full_name.split(' ')[0]}!
+              </span>
+            ) : (
+              <>
+                <Link to="/auth?mode=signup" className="text-white text-decoration-underline ms-1">
+                  Sign up now
+                </Link>
+                {' '}|{' '}
+                <Link to="/auth" className="text-brand-gold text-decoration-underline">
+                  Sign in
+                </Link>
+              </>
+            )}
           </span>
           <div className="d-flex gap-3">
             <a href="#top" className="text-white"><i className="bi bi-facebook"></i></a>
@@ -46,7 +58,7 @@ export default function Navbar({ cartCount, wishlistCount }) {
             >
               <i className="bi bi-flower1"></i>
             </span>
-            Beauty Shop
+            Beauty Hub
           </Link>
 
           <button
@@ -82,20 +94,35 @@ export default function Navbar({ cartCount, wishlistCount }) {
                 </NavLink>
               </li>
               <li className="nav-item">
-                <Link className="nav-link" to="/shop?category=Skin%20Care">Skin Care</Link>
+                <Link className="nav-link" to="/#categories">Categories</Link>
               </li>
               <li className="nav-item">
-                <Link className="nav-link" to="/shop?category=Makeup">Makeup</Link>
+                <Link className="nav-link" to="/#products">Products</Link>
               </li>
               <li className="nav-item">
-                <Link className="nav-link" to="/shop?category=Hair%20Care">Hair Care</Link>
+                <Link className="nav-link" to="/#deals">Deals</Link>
               </li>
               <li className="nav-item">
-                <a className="nav-link" href="/#about">About Us</a>
+                <Link className="nav-link" to="/#about">About Us</Link>
               </li>
               <li className="nav-item">
-                <a className="nav-link" href="/#blogs">Blogs</a>
+                <Link className="nav-link" to="/#blogs">Blogs</Link>
               </li>
+              <li className="nav-item">
+                <Link className="nav-link" to="/#socials">Socials</Link>
+              </li>
+              {currentUser?.is_staff && (
+                <li className="nav-item">
+                  <NavLink
+                    to="/manage"
+                    className={({ isActive }) =>
+                      `nav-link ${isActive ? 'text-brand-green fw-bold' : ''}`
+                    }
+                  >
+                    + Add Product
+                  </NavLink>
+                </li>
+              )}
             </ul>
           </div>
 
@@ -108,6 +135,7 @@ export default function Navbar({ cartCount, wishlistCount }) {
             >
               <i className="bi bi-search"></i>
             </button>
+
             <span className="position-relative" role="button">
               <i className="bi bi-heart"></i>
               {wishlistCount > 0 && (
@@ -119,6 +147,7 @@ export default function Navbar({ cartCount, wishlistCount }) {
                 </span>
               )}
             </span>
+
             <button
               type="button"
               className="btn btn-link p-0 text-brand-green position-relative"
@@ -134,7 +163,51 @@ export default function Navbar({ cartCount, wishlistCount }) {
                 {cartCount}
               </span>
             </button>
-            <i className="bi bi-person" role="button"></i>
+
+            {currentUser ? (
+              <div className="dropdown">
+                <button
+                  className="btn btn-sm btn-outline-success rounded-pill px-3 dropdown-toggle d-flex align-items-center gap-1"
+                  type="button"
+                  data-bs-toggle="dropdown"
+                >
+                  <i className="bi bi-person-check-fill"></i>
+                  <span className="small fw-semibold">{currentUser.full_name.split(' ')[0]}</span>
+                </button>
+                <ul className="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                  <li>
+                    <span className="dropdown-item-text small text-muted">
+                      {currentUser.email || 'Admin Staff'}
+                    </span>
+                  </li>
+                  {currentUser.is_staff && (
+                    <li>
+                      <Link className="dropdown-item small fw-semibold text-brand-green" to="/manage">
+                        <i className="bi bi-plus-circle me-1"></i> Store Manager
+                      </Link>
+                    </li>
+                  )}
+                  <li><hr className="dropdown-divider" /></li>
+                  <li>
+                    <button
+                      type="button"
+                      className="dropdown-item small text-danger"
+                      onClick={onLogout}
+                    >
+                      <i className="bi bi-box-arrow-right me-1"></i> Sign Out
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            ) : (
+              <Link
+                to="/auth"
+                className="btn btn-sm btn-brand px-3 py-1 d-flex align-items-center gap-1"
+                style={{ fontSize: '0.82rem' }}
+              >
+                <i className="bi bi-person"></i> Sign In
+              </Link>
+            )}
           </div>
         </div>
       </nav>

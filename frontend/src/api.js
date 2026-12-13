@@ -1,5 +1,10 @@
 const API_BASE = 'http://127.0.0.1:8000/api';
 
+function getAuthHeaders() {
+  const token = localStorage.getItem('beauty_token');
+  return token ? { Authorization: `Token ${token}` } : {};
+}
+
 export function formatKES(amount) {
   return `KES ${Number(amount || 0).toLocaleString('en-KE', {
     minimumFractionDigits: 0,
@@ -20,6 +25,76 @@ export async function fetchProducts(category = 'All', search = '') {
   const res = await fetch(`${API_BASE}/products/?${params.toString()}`);
   if (!res.ok) throw new Error('Failed to filter products');
   return res.json();
+}
+
+export async function createProduct(formData) {
+  const res = await fetch(`${API_BASE}/products/`, {
+    method: 'POST',
+    headers: {
+      ...getAuthHeaders(),
+    },
+    body: formData,
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(
+      data.detail ||
+        data.name?.[0] ||
+        data.price?.[0] ||
+        data.category?.[0] ||
+        'Could not save product. Admin sign-in required.'
+    );
+  }
+  return data;
+}
+
+export async function deleteProduct(productId) {
+  const res = await fetch(`${API_BASE}/products/${productId}/`, {
+    method: 'DELETE',
+    headers: {
+      ...getAuthHeaders(),
+    },
+  });
+  if (!res.ok) throw new Error('Failed to delete product. Admin sign-in required.');
+}
+
+export async function registerCustomer(payload) {
+  const res = await fetch(`${API_BASE}/auth/register/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Registration failed.');
+  return data;
+}
+
+export async function loginCustomer(payload) {
+  const res = await fetch(`${API_BASE}/auth/login/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (res.status === 429) {
+    throw new Error('Too many login attempts. Please wait 1 minute and try again.');
+  }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Sign in failed.');
+  return data;
+}
+
+export async function loginStaff(payload) {
+  const res = await fetch(`${API_BASE}/auth/staff-login/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (res.status === 429) {
+    throw new Error('Too many login attempts. Please wait 1 minute and try again.');
+  }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Staff sign in failed.');
+  return data;
 }
 
 export async function checkoutWithMpesa(payload) {

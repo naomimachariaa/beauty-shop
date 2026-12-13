@@ -8,7 +8,7 @@ export default function Footer() {
         <div className="row g-4 pb-4 border-bottom border-secondary">
           <div className="col-lg-4">
             <h5 className="fw-bold d-flex align-items-center gap-2">
-              <i className="bi bi-flower1 text-brand-gold"></i> Beauty Shop
+              <i className="bi bi-flower1 text-brand-gold"></i> Beauty Hub
             </h5>
             <p className="small text-white-50 mt-2">
               Clean, botanical-powered skincare, makeup, and hair care crafted to elevate your daily self-care routine.
@@ -61,7 +61,7 @@ export default function Footer() {
         </div>
 
         <div className="d-flex flex-wrap justify-content-between align-items-center pt-3 small text-white-50">
-          <span>Copyright © 2026 Beauty Shop. All Rights Reserved.</span>
+          <span>Copyright © 2026 Beauty Hub. All Rights Reserved.</span>
           <span>English | KES</span>
         </div>
       </div>

@@ -1,19 +1,77 @@
-import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
 import MpesaCheckoutModal from './components/MpesaCheckoutModal';
 import Home from './pages/Home';
 import Shop from './pages/Shop';
+import AuthPage from './pages/AuthPage';
+import StaffLogin from './pages/StaffLogin';
+import ManageProducts from './pages/ManageProducts';
 import { formatKES } from './api';
 
+function HashJump() {
+  const { pathname, hash, key } = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const isInitialLoad = !window.__appMounted;
+    window.__appMounted = true;
+
+    // Only strip hash on an actual browser reload (F5 / Ctrl+R)
+    if (isInitialLoad && hash) {
+      navigate(pathname, { replace: true });
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      return;
+    }
+
+    if (!hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      return;
+    }
+
+    const targetId = hash.replace('#', '');
+    const jumpToElement = () => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        const y = el.getBoundingClientRect().top + window.scrollY - 85;
+        window.scrollTo({ top: Math.max(0, y), left: 0, behavior: 'auto' });
+        return true;
+      }
+      return false;
+    };
+
+    if (!jumpToElement()) {
+      const timer = setTimeout(jumpToElement, 200);
+      return () => clearTimeout(timer);
+    }
+  }, [pathname, hash, key, navigate]);
+
+  return null;
+}
+
 export default function App() {
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('beauty_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
   const [cart, setCart] = useState([]);
   const [wishlist, setWishlist] = useState([]);
   const [quickViewProduct, setQuickViewProduct] = useState(null);
   const [quickViewQty, setQuickViewQty] = useState(1);
   const [showMpesaModal, setShowMpesaModal] = useState(false);
+
+  const handleLogout = () => {
+    localStorage.removeItem('beauty_token');
+    localStorage.removeItem('beauty_user');
+    setCurrentUser(null);
+  };
 
   const handleAddToCart = (product, qtyToAdd = 1) => {
     setCart((prev) => {
@@ -55,7 +113,13 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <Navbar cartCount={cartCount} wishlistCount={wishlist.length} />
+      <HashJump />
+      <Navbar
+        cartCount={cartCount}
+        wishlistCount={wishlist.length}
+        currentUser={currentUser}
+        onLogout={handleLogout}
+      />
 
       <Routes>
         <Route
@@ -78,6 +142,37 @@ export default function App() {
               wishlist={wishlist}
               onToggleWishlist={handleToggleWishlist}
             />
+          }
+        />
+        <Route
+          path="/auth"
+          element={<AuthPage onAuthSuccess={setCurrentUser} />}
+        />
+        <Route
+          path="/staff-login"
+          element={<StaffLogin onAuthSuccess={setCurrentUser} />}
+        />
+        <Route
+          path="/manage"
+          element={
+            !currentUser ? (
+              <Navigate to="/staff-login" replace />
+            ) : !currentUser.is_staff ? (
+              <div className="container py-5 text-center" style={{ maxWidth: '520px' }}>
+                <div className="bg-brand-cream rounded-4 p-5 border">
+                  <i className="bi bi-shield-lock text-brand-green display-4 mb-3 d-block"></i>
+                  <h4 className="fw-bold">Admin Access Required</h4>
+                  <p className="small text-muted mb-4">
+                    Only store administrators can add or remove products.
+                  </p>
+                  <Link to="/shop" className="btn btn-brand btn-sm px-4">
+                    Back to Shop
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <ManageProducts />
+            )
           }
         />
       </Routes>
@@ -190,6 +285,7 @@ export default function App() {
         onClose={() => setShowMpesaModal(false)}
         cart={cart}
         totalAmount={cartTotal}
+        currentUser={currentUser}
         onOrderSuccess={() => setCart([])}
       />
     </BrowserRouter>

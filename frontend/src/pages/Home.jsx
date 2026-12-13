@@ -91,10 +91,6 @@ export default function Home({ onAddToCart, onQuickView, wishlist, onToggleWishl
         <div className="container py-lg-3">
           <div className="row align-items-center g-5">
             <div className="col-lg-6">
-              <div className="d-inline-flex align-items-center gap-2 bg-white border rounded-pill px-3 py-2 mb-3 shadow-sm">
-                <i className="bi bi-stars text-brand-gold"></i>
-                <span className="small fw-semibold text-brand-green">The Best Online Beauty Store</span>
-              </div>
 
               <h1 className="display-4 fw-bold lh-sm mb-3">
                 Your Ultimate <span className="text-brand-gold">Beauty &amp; Cosmetics</span> Hub
@@ -295,7 +291,7 @@ export default function Home({ onAddToCart, onQuickView, wishlist, onToggleWishl
                 <Link to="/shop" className="btn btn-brand">
                   Explore More <i className="bi bi-arrow-right ms-1"></i>
                 </Link>
-                <span className="fst-italic text-brand-green fw-semibold">Beauty Shop Studio</span>
+                <span className="fst-italic text-brand-green fw-semibold">Beauty Hub Studio</span>
               </div>
             </div>
           </div>
@@ -303,7 +299,7 @@ export default function Home({ onAddToCart, onQuickView, wishlist, onToggleWishl
       </section>
 
       {/* Our Best Sellers */}
-      <section id="bestsellers" className="py-5 container">
+      <section id="products" className="py-5 container">
         <div className="text-center mb-4">
           <small className="text-muted fw-semibold text-uppercase">Our Products</small>
           <h2 className="fw-bold mt-1">
@@ -348,7 +344,7 @@ export default function Home({ onAddToCart, onQuickView, wishlist, onToggleWishl
       </section>
 
       {/* Summer Glow Deals */}
-      <section id="deals" className="container my-5">
+      <section id="summer-deals" className="container my-5">
         <div className="rounded-4 overflow-hidden shadow-sm">
           <div className="row g-0 align-items-stretch">
             <div className="col-md-3 d-none d-md-block">
@@ -401,7 +397,7 @@ export default function Home({ onAddToCart, onQuickView, wishlist, onToggleWishl
       </section>
 
       {/* Deals of the Day */}
-      <section className="py-5 container">
+      <section id="deals" className="py-5 container">
         <div className="text-center mb-4">
           <small className="text-muted fw-semibold text-uppercase">Today&apos;s Picks</small>
           <h2 className="fw-bold mt-1">
@@ -624,10 +620,10 @@ export default function Home({ onAddToCart, onQuickView, wishlist, onToggleWishl
       </section>
 
       {/* Our Instagram Collage */}
-      <section className="py-5 bg-brand-cream">
+      <section id="socials" className="py-5 bg-brand-cream">
         <div className="container">
           <div className="text-center mb-4">
-            <small className="text-muted fw-semibold text-uppercase">@BeautyShopOfficial</small>
+            <small className="text-muted fw-semibold text-uppercase">@BeautyHubOfficial</small>
             <h2 className="fw-bold mt-1">
               Our <span className="text-brand-gold">Instagram</span>
             </h2>

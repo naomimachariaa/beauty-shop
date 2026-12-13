@@ -1,9 +1,9 @@
-
-
+import os
+from dotenv import load_dotenv
 from pathlib import Path
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / '.env')
 
 
 
@@ -12,7 +12,7 @@ SECRET_KEY = 'django-insecure-2sw$#q4p1ih50b!1as$psu(5t!n)u@xqhto@wtw@0274d+rs*+
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '.ngrok-free.app', '.ngrok.io']
 
 
 # Application definition
@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'corsheaders',
     'store',
+    'rest_framework.authtoken',
 ]
 
 MIDDLEWARE = [
@@ -47,10 +48,19 @@ CORS_ALLOWED_ORIGINS = [
 
 
 REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',
+    ],
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.ScopedRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'login': '5/minute',
+    },
     'DEFAULT_RENDERER_CLASSES': [
         'rest_framework.renderers.JSONRenderer',
         'rest_framework.renderers.BrowsableAPIRenderer',
-    ]
+    ],
 }
 
 ROOT_URLCONF = 'beauty_core.urls'
@@ -142,3 +152,7 @@ MPESA_PASSKEY = os.getenv(
 )
 # Use your ngrok URL in development so Safaricom can hit your callback
 MPESA_CALLBACK_URL = os.getenv('MPESA_CALLBACK_URL', 'https://example.com/api/mpesa/callback/')
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+MEDIA_URL = '/media/'
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')

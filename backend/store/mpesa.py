@@ -6,15 +6,16 @@ from django.conf import settings
 
 
 def normalize_kenyan_phone(phone: str) -> str:
-    """Convert 07XXXXXXXX, 01XXXXXXXX, or +2547XXXXXXXX into 2547XXXXXXXX."""
     cleaned = ''.join(ch for ch in str(phone).strip() if ch.isdigit())
     if cleaned.startswith('0') and len(cleaned) == 10:
         return '254' + cleaned[1:]
+    if cleaned.startswith('7') and len(cleaned) == 9:
+        return '254' + cleaned
+    if cleaned.startswith('1') and len(cleaned) == 9:
+        return '254' + cleaned
     if cleaned.startswith('254') and len(cleaned) == 12:
         return cleaned
-    if len(cleaned) == 9 and (cleaned.startswith('7') or cleaned.startswith('1')):
-        return '254' + cleaned
-    raise ValueError("Enter a valid Kenyan M-Pesa number (e.g. 0712345678 or 254712345678).")
+    raise ValueError("Enter a valid Kenyan phone number (e.g. 0712345678 or 254712345678).")
 
 
 def get_daraja_base_url() -> str:
@@ -25,35 +26,29 @@ def get_daraja_base_url() -> str:
 
 def get_access_token() -> str:
     base_url = get_daraja_base_url()
-    url = f"{base_url}/oauth/v1/generate?grant_type=client_credentials"
     res = requests.get(
-        url,
+        f"{base_url}/oauth/v1/generate?grant_type=client_credentials",
         auth=(settings.MPESA_CONSUMER_KEY, settings.MPESA_CONSUMER_SECRET),
-        timeout=15
+        timeout=15,
     )
     res.raise_for_status()
     return res.json()['access_token']
 
 
-def initiate_stk_push(phone_number: str, amount: float, account_reference: str, description: str = "Beauty Shop Order") -> dict:
-    """
-    Triggers Safaricom Daraja Lipa Na M-Pesa STK Push.
-    If sandbox placeholder keys are still set, returns a simulated STK push response
-    so local testing works smoothly without ngrok.
-    """
-    normalized_phone = normalize_kenyan_phone(phone_number)
-    int_amount = max(1, int(round(float(amount))))
-
-    # Local dev / placeholder fallback when real Daraja keys aren't configured yet
-    if settings.MPESA_CONSUMER_KEY in ('', 'your_daraja_consumer_key'):
-        fake_checkout_id = f"ws_CO_{uuid.uuid4().hex[:18]}"
+def initiate_stk_push(
+    phone_number: str,
+    amount: float,
+    account_reference: str,
+    description: str = "BeautyShop"
+) -> dict:
+    if getattr(settings, 'MPESA_CONSUMER_KEY', '') in ('', 'your_daraja_consumer_key'):
         return {
-            "mode": "SIMULATED",
-            "MerchantRequestID": f"sim-{uuid.uuid4().hex[:10]}",
-            "CheckoutRequestID": fake_checkout_id,
+            "MerchantRequestID": f"SIM-M-{uuid.uuid4().hex[:8]}",
+            "CheckoutRequestID": f"ws_CO_{uuid.uuid4().hex[:12]}",
             "ResponseCode": "0",
-            "ResponseDescription": "Success. Simulated STK Push initiated.",
-            "CustomerMessage": f"Simulated M-Pesa prompt sent to {normalized_phone} for KES {int_amount}.",
+            "ResponseDescription": "Success. Request accepted for processing",
+            "CustomerMessage": "Sandbox simulation active. Click 'Simulate M-Pesa PIN Confirmed' below.",
+            "mode": "SIMULATED",
         }
 
     timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
@@ -62,28 +57,63 @@ def initiate_stk_push(phone_number: str, amount: float, account_reference: str, 
 
     token = get_access_token()
     base_url = get_daraja_base_url()
-    stk_url = f"{base_url}/mpesa/stkpush/v1/processrequest"
 
     payload = {
         "BusinessShortCode": settings.MPESA_SHORTCODE,
         "Password": password,
         "Timestamp": timestamp,
         "TransactionType": "CustomerPayBillOnline",
-        "Amount": int_amount,
-        "PartyA": normalized_phone,
+        "Amount": max(1, int(round(amount))),
+        "PartyA": phone_number,
         "PartyB": settings.MPESA_SHORTCODE,
-        "PhoneNumber": normalized_phone,
+        "PhoneNumber": phone_number,
         "CallBackURL": settings.MPESA_CALLBACK_URL,
         "AccountReference": account_reference[:12],
         "TransactionDesc": description[:13],
     }
-
     headers = {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
     }
 
-    response = requests.post(stk_url, json=payload, headers=headers, timeout=20)
-    data = response.json()
+    res = requests.post(
+        f"{base_url}/mpesa/stkpush/v1/processrequest",
+        json=payload,
+        headers=headers,
+        timeout=20,
+    )
+    data = res.json()
     data["mode"] = "DARAJA"
     return data
+
+
+def query_stk_status(checkout_request_id: str) -> dict:
+    """Queries Safaricom Daraja directly for the status of an STK Push transaction."""
+    if getattr(settings, 'MPESA_CONSUMER_KEY', '') in ('', 'your_daraja_consumer_key'):
+        return {}
+
+    timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
+    raw_password = f"{settings.MPESA_SHORTCODE}{settings.MPESA_PASSKEY}{timestamp}"
+    password = base64.b64encode(raw_password.encode('utf-8')).decode('utf-8')
+
+    token = get_access_token()
+    base_url = get_daraja_base_url()
+
+    payload = {
+        "BusinessShortCode": settings.MPESA_SHORTCODE,
+        "Password": password,
+        "Timestamp": timestamp,
+        "CheckoutRequestID": checkout_request_id,
+    }
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+    }
+
+    res = requests.post(
+        f"{base_url}/mpesa/stkpushquery/v1/query",
+        json=payload,
+        headers=headers,
+        timeout=15,
+    )
+    return res.json()
