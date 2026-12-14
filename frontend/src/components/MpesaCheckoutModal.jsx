@@ -143,6 +143,31 @@ export default function MpesaCheckoutModal({
                   <span className="fw-bold fs-5 text-brand-green">{formatKES(totalAmount)}</span>
                 </div>
 
+                {/* Payment Method Options */}
+                <div className="mb-3">
+                  <label className="form-label small fw-semibold">Payment Method</label>
+                  <div className="d-flex flex-column gap-2">
+                    <div className="border border-success rounded-3 p-2 px-3 bg-brand-cream d-flex justify-content-between align-items-center">
+                      <span className="small fw-semibold text-brand-green">
+                        <i className="bi bi-phone-vibrate me-2"></i>M-Pesa STK Push
+                      </span>
+                      <span className="badge bg-success">Active</span>
+                    </div>
+                    <div className="border rounded-3 p-2 px-3 bg-light text-muted d-flex justify-content-between align-items-center opacity-75">
+                      <span className="small">
+                        <i className="bi bi-bank me-2"></i>Bank Transfer
+                      </span>
+                      <span className="badge bg-secondary-subtle text-secondary">Coming Soon</span>
+                    </div>
+                    <div className="border rounded-3 p-2 px-3 bg-light text-muted d-flex justify-content-between align-items-center opacity-75">
+                      <span className="small">
+                        <i className="bi bi-credit-card me-2"></i>Credit / Debit Card
+                      </span>
+                      <span className="badge bg-secondary-subtle text-secondary">Coming Soon</span>
+                    </div>
+                  </div>
+                </div>
+
                 {errorMsg && <div className="alert alert-danger py-2 small">{errorMsg}</div>}
 
                 <div className="mb-3">
