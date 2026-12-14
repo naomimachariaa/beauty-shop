@@ -31,7 +31,7 @@ class Product(models.Model):
     discount_badge = models.CharField(max_length=30, blank=True)
     rating = models.DecimalField(max_digits=2, decimal_places=1, default=4.8)
     stock = models.PositiveIntegerField(default=50)
-    image_url = models.URLField(blank=True)
+    image_url = models.TextField(blank=True)
     image_file = models.ImageField(upload_to='products/', null=True, blank=True)
     is_bestseller = models.BooleanField(default=False)
     is_new_arrival = models.BooleanField(default=False)
